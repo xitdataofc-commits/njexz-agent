@@ -1,0 +1,791 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#07060d">
+<title>LEXZAGENT</title>
+<style>
+:root{--bg:#07060d;--panel:#14112a;--panel2:#1b1737;--line:#2a2448;--text:#f4f2ff;--muted:#9b96b8;--purple:#8b5cf6;--pink:#ec4899;--red:#f43f5e;--amber:#f59e0b;--ok:#a78bfa}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--text);background:radial-gradient(circle at 12% 0%,rgba(139,92,246,.28),transparent 42%),radial-gradient(circle at 92% 100%,rgba(236,72,153,.18),transparent 40%),var(--bg);min-height:100vh;overflow-x:hidden}
+.hidden{display:none!important}
+.wrap{max-width:480px;margin:0 auto;padding:calc(16px + env(safe-area-inset-top,0px)) 16px calc(96px + env(safe-area-inset-bottom,0px));min-height:100vh}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px;margin-top:14px}
+.muted{color:var(--muted);font-size:13px;line-height:1.5}
+.small{font-size:12px}
+.fade{animation:fade .4s ease both}
+@keyframes fade{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes shake{0%,100%{transform:none}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+@keyframes glow{0%,100%{box-shadow:0 0 0 0 rgba(236,72,153,.45)}50%{box-shadow:0 0 0 12px rgba(236,72,153,0)}}
+/* Splash */
+#splash{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;background:var(--bg);transition:opacity .5s ease}
+#splash.out{opacity:0;pointer-events:none}
+.sp-logo{width:88px;height:88px;border-radius:28px;background:linear-gradient(135deg,var(--purple),var(--pink));display:grid;place-items:center;animation:glow 2.4s infinite,rise .8s ease both}
+.sp-logo svg{width:40px;height:40px}
+.sp-title{margin-top:26px;font-size:24px;font-weight:700;letter-spacing:.3px;animation:rise .9s .2s ease both}
+.sp-sub{margin-top:8px;color:#f9a8c9;font-size:15px;letter-spacing:1px;animation:rise .9s .45s ease both}
+.sp-by{position:absolute;bottom:calc(28px + env(safe-area-inset-bottom,0px));font-size:12px;color:var(--muted);animation:rise .9s .7s ease both}
+.sp-by b{color:#e4dcff;font-weight:700}
+/* Form */
+label{display:block;font-size:12px;color:var(--muted);margin:14px 0 6px}
+input,select{width:100%;padding:13px 14px;border-radius:12px;border:1px solid var(--line);background:#0d0b1c;color:var(--text);font-size:15px;outline:none}
+input:focus,select:focus{border-color:var(--purple);box-shadow:0 0 0 3px rgba(139,92,246,.25)}
+select option{background:#15122a}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:16px;padding:14px;border:0;border-radius:14px;background:var(--purple);color:#fff;font-weight:700;font-size:15px;letter-spacing:.4px;cursor:pointer;text-decoration:none;transition:transform .15s}
+.btn:active{transform:scale(.98)}
+.btn.pink{background:var(--pink)}
+.btn.ghost{background:transparent;border:1px solid var(--line);color:var(--text)}
+.btn.sm{width:auto;margin:0;padding:8px 12px;font-size:12px;border-radius:10px;letter-spacing:0}
+.btn:disabled{opacity:.6;cursor:not-allowed}
+.spin{width:18px;height:18px;border:2px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%;animation:spin .8s linear infinite;display:none}
+.loading .spin{display:inline-block}
+.err{display:none;margin-top:14px;padding:12px 14px;border-radius:12px;background:rgba(244,63,94,.12);border:1px solid rgba(244,63,94,.45);color:#ffc2cf;font-size:14px;line-height:1.45}
+.err.show{display:block;animation:shake .4s}
+.ok{display:none;margin-top:14px;padding:12px 14px;border-radius:12px;background:rgba(139,92,246,.14);border:1px solid rgba(139,92,246,.5);color:#e4dcff;font-size:14px;word-break:break-all}
+.ok.show{display:block}
+.link{background:none;border:0;color:var(--pink);font-size:13px;cursor:pointer;margin-top:14px;width:100%}
+/* Beranda */
+.head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.who{display:flex;align-items:center;gap:12px}
+.logo{width:46px;height:46px;border-radius:15px;background:linear-gradient(135deg,var(--purple),var(--pink));display:grid;place-items:center;flex-shrink:0}
+.logo svg{width:24px;height:24px}
+.clock{text-align:right}
+.clock .time{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:.5px}
+.clock .date{font-size:11px;color:var(--muted)}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.badge{display:inline-block;padding:5px 11px;border-radius:999px;font-size:12px;font-weight:700;background:rgba(139,92,246,.18);color:#e4dcff;border:1px solid rgba(139,92,246,.5)}
+.badge[data-s="DITANGGUHKAN"]{background:rgba(245,158,11,.14);color:#fde2a6;border-color:rgba(245,158,11,.45)}
+.badge[data-s="KEDALUWARSA"],.badge[data-s="DICABUT"]{background:rgba(244,63,94,.14);color:#ffc2cf;border-color:rgba(244,63,94,.45)}
+.balance{margin-top:14px;padding:16px;border-radius:18px;background:linear-gradient(135deg,rgba(139,92,246,.22),rgba(236,72,153,.14));border:1px solid rgba(139,92,246,.4);display:flex;justify-content:space-between;align-items:center}
+.balance .v{font-size:22px;font-weight:700}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
+.tile{min-height:132px;border-radius:22px;padding:16px;display:flex;flex-direction:column;justify-content:space-between;border:1px solid var(--line);background:var(--panel2);color:var(--text);text-align:left;cursor:pointer;transition:transform .15s;animation:rise .5s ease both}
+.tile:active{transform:scale(.97)}
+.tile.p{background:linear-gradient(135deg,var(--purple),#7c3aed);border-color:transparent}
+.tile.k{background:linear-gradient(135deg,var(--pink),#db2777);border-color:transparent}
+.tile.wide{grid-column:1/-1;min-height:96px;flex-direction:row;align-items:center;gap:14px}
+.ico{width:44px;height:44px;border-radius:14px;background:rgba(255,255,255,.14);display:grid;place-items:center;flex-shrink:0}
+.ico svg{width:22px;height:22px}
+.tile .t{font-size:16px;font-weight:700}
+.tile .d{font-size:11px;color:var(--muted);margin-top:3px}
+.tile.p .d,.tile.k .d{color:rgba(255,255,255,.85)}
+.dock{display:flex;gap:10px;margin-top:18px;justify-content:center;flex-wrap:wrap}
+.pill{display:flex;align-items:center;gap:8px;padding:10px 14px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--text);font-size:13px;cursor:pointer}
+.pill svg{width:16px;height:16px}
+.foot{margin-top:24px;text-align:center;font-size:12px;color:var(--muted);letter-spacing:.3px}
+/* Halaman */
+.topbar{display:flex;align-items:center;gap:12px;margin-bottom:6px}
+.back{width:42px;height:42px;border-radius:13px;border:1px solid var(--line);background:var(--panel2);color:var(--text);cursor:pointer;display:grid;place-items:center}
+.back svg{width:20px;height:20px}
+.page-title{font-size:18px;font-weight:700}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px;margin-top:10px;background:var(--panel);border:1px solid var(--line);border-radius:16px}
+.rowinfo{min-width:0;flex:1}
+.rowname{font-size:14px;font-weight:600;word-break:break-all}
+.acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;align-items:center}
+.empty{text-align:center;padding:26px 10px;color:var(--muted);font-size:14px}
+.result{margin-top:14px;padding:14px;border-radius:14px;background:#0d0b1c;border:1px solid var(--line)}
+.verdict{font-weight:800;font-size:16px;letter-spacing:.3px}
+.verdict.ok-v{color:#c4b5fd}
+.verdict.warn-v{color:#fde2a6}
+.verdict.bad-v{color:#ffc2cf}
+.reasons{margin-top:10px;padding-left:18px;font-size:13px;color:var(--muted);line-height:1.6}
+.thumb{width:100%;border-radius:12px;margin-top:12px;max-height:220px;object-fit:cover}
+.mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;word-break:break-all;color:#e6dcff;margin-top:8px;line-height:1.5}
+.stat{display:flex;justify-content:space-between;gap:10px;padding:11px 0;border-bottom:1px solid var(--line);font-size:14px}
+.stat:last-child{border-bottom:0}
+.stat span:first-child{color:var(--muted)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1b1737;border:1px solid rgba(139,92,246,.5);padding:11px 16px;border-radius:12px;font-size:14px;z-index:60;max-width:90vw;text-align:center;animation:fade .3s ease both}
+.numin{width:110px;padding:8px 10px;font-size:13px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<!-- ============ SPLASH ============ -->
+<div id="splash" onclick="window.skipSplash()">
+  <div class="sp-logo">
+    <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>
+  </div>
+  <div class="sp-title">Selamat datang di LEXZAGENT</div>
+  <div class="sp-sub">Private &amp; Secure</div>
+  <div class="sp-by">Powered by <b>NAJAKHUL ALEX</b></div>
+</div>
+
+<!-- ============ LOGIN ============ -->
+<div id="loginScreen" class="hidden" style="max-width:480px;margin:0 auto;padding:6vh 16px 28px">
+  <div style="text-align:center;margin-bottom:22px">
+    <div class="logo" style="width:68px;height:68px;border-radius:22px;margin:0 auto">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>
+    </div>
+    <div style="font-size:20px;font-weight:700;margin-top:14px">Masuk ke LEXZAGENT</div>
+    <div class="muted small" style="margin-top:4px">Private &amp; Secure</div>
+  </div>
+  <form id="loginForm" class="card" style="margin-top:0;padding:20px" autocomplete="off">
+    <div id="keyFields">
+      <label for="licenseKey">License Key</label>
+      <input id="licenseKey" type="text" autocapitalize="characters" placeholder="LZA-XXXX-XXXX-XXXX" spellcheck="false">
+    </div>
+    <div id="adminFields" class="hidden">
+      <label for="aUser">Username admin</label>
+      <input id="aUser" type="text" autocapitalize="none" autocomplete="username">
+      <label for="aPass">Password admin</label>
+      <input id="aPass" type="password" autocomplete="current-password">
+    </div>
+    <button id="loginBtn" class="btn" type="submit"><span class="spin"></span><span class="label">MASUK</span></button>
+    <div id="loginErr" class="err" role="alert"></div>
+  </form>
+  <button id="adminToggle" class="link" type="button">Masuk sebagai admin</button>
+</div>
+
+<!-- ============ PILIH USERNAME (sekali saat pertama masuk) ============ -->
+<div id="nameScreen" class="hidden" style="max-width:480px;margin:0 auto;padding:8vh 16px 28px">
+  <div style="text-align:center;margin-bottom:22px">
+    <div class="logo" style="width:68px;height:68px;border-radius:22px;margin:0 auto">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>
+    </div>
+    <div style="font-size:20px;font-weight:700;margin-top:14px">Buat username Anda</div>
+    <div class="muted small" style="margin-top:6px">Username akan muncul di layar utama. Hanya bisa diisi sekali, jadi pilih dengan benar.</div>
+  </div>
+  <form id="nameForm" class="card" style="margin-top:0;padding:20px" autocomplete="off">
+    <label for="newName">Username</label>
+    <input id="newName" type="text" autocapitalize="none" maxlength="32" placeholder="contoh: Bagas" spellcheck="false">
+    <button id="nameBtn" class="btn" type="submit"><span class="spin"></span><span class="label">SIMPAN</span></button>
+    <div id="nameErr" class="err" role="alert"></div>
+  </form>
+</div>
+
+<!-- ============ BERANDA ============ -->
+<div id="home" class="wrap hidden">
+  <div class="head fade">
+    <div class="who">
+      <div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg></div>
+      <div>
+        <div id="hello" style="font-weight:700;font-size:17px">Halo</div>
+        <div class="muted small">Private &amp; Secure</div>
+      </div>
+    </div>
+    <div class="clock">
+      <div class="time" id="clockTime">--:--:--</div>
+      <div class="date" id="clockDate"></div>
+    </div>
+  </div>
+
+  <div class="chips fade" id="chips"></div>
+
+  <div class="balance fade" id="balanceBox">
+    <div>
+      <div class="muted small">Saldo</div>
+      <div class="v" id="balanceVal">Rp 0</div>
+    </div>
+    <div class="muted small" style="text-align:right" id="balPrice">Cek phishing</div>
+  </div>
+
+  <div class="grid">
+    <button class="tile p" data-go="media" style="animation-delay:.05s">
+      <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg></span>
+      <span><span class="t" style="display:block">Media</span><span class="d" style="display:block">Unduh video</span></span>
+    </button>
+    <button class="tile" data-go="short" style="animation-delay:.12s">
+      <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="#e4dcff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/></svg></span>
+      <span><span class="t" style="display:block">Shortlink</span><span class="d" style="display:block">Cek tujuan akhir</span></span>
+    </button>
+    <button class="tile k wide" data-go="phish" style="animation-delay:.19s">
+      <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg></span>
+      <span><span class="t" style="display:block">Cek Link Phishing</span><span class="d" style="display:block" id="tilePrice">Cek phishing</span></span>
+    </button>
+  </div>
+
+  <div class="dock">
+    <button class="pill" data-go="history"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Riwayat</button>
+    <button class="pill" data-go="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>Pengaturan</button>
+    <button class="pill hidden" id="adminTile" data-go="admin"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6-4.5-4.2 6.1-.7z"/></svg>Panel Admin</button>
+  </div>
+
+  <div class="foot">LEXZAGENT • Versi 3.0<br>Powered by NAJAKHUL ALEX</div>
+</div>
+
+<!-- ============ HALAMAN: MEDIA ============ -->
+<div id="page-media" class="wrap hidden">
+  <div class="topbar"><button class="back" data-back aria-label="Kembali"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 18l-6-6 6-6"/></svg></button><div class="page-title">Media Downloader</div></div>
+  <div class="card">
+    <label for="mediaUrl">Link video</label>
+    <input id="mediaUrl" type="url" inputmode="url" placeholder="https://..." autocapitalize="none" spellcheck="false">
+    <button id="infoBtn" class="btn" type="button"><span class="spin"></span><span class="label">Cek Info</span></button>
+    <div id="mediaErr" class="err" role="alert"></div>
+    <div id="mediaResult" class="result hidden">
+      <div style="font-weight:700;word-break:break-word" id="mTitle"></div>
+      <div class="muted small" id="mMeta" style="margin-top:4px"></div>
+      <img id="mThumb" class="thumb hidden" alt="">
+      <label for="quality">Kualitas</label>
+      <select id="quality"></select>
+      <button id="dlBtn" class="btn pink" type="button"><span class="spin"></span><span class="label">Download</span></button>
+      <div id="dlStatus" class="muted small hidden" style="margin-top:12px;text-align:center">Sedang diunduh di server. Video besar bisa memakan waktu beberapa menit.</div>
+      <div id="dlResult" class="result hidden">
+        <div class="small muted">File siap</div>
+        <div style="font-weight:700;margin-top:4px;word-break:break-all" id="dlFile"></div>
+        <div class="muted small" id="dlSize" style="margin-top:4px"></div>
+        <a id="dlSave" class="btn ghost" href="#" download>Simpan ke HP</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ HALAMAN: SHORTLINK ============ -->
+<div id="page-short" class="wrap hidden">
+  <div class="topbar"><button class="back" data-back aria-label="Kembali"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 18l-6-6 6-6"/></svg></button><div class="page-title">Shortlink Resolver</div></div>
+  <div class="card">
+    <div class="muted small">Menelusuri pengalihan (redirect) sampai tujuan akhir, lalu menampilkan alamat tujuannya. Halaman yang meminta iklan, timer, atau verifikasi tidak dilewati.</div>
+    <label for="shortUrl">Shortlink</label>
+    <input id="shortUrl" type="url" inputmode="url" placeholder="https://..." autocapitalize="none" spellcheck="false">
+    <button id="resolveBtn" class="btn" type="button"><span class="spin"></span><span class="label">Resolve</span></button>
+    <div id="shortErr" class="err" role="alert"></div>
+    <div id="resolveResult" class="result hidden">
+      <div class="small muted" id="resolveMeta"></div>
+      <div class="mono" id="resolvedUrl"></div>
+      <button id="copyBtn" class="btn ghost" type="button">Salin URL</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ HALAMAN: CEK PHISHING ============ -->
+<div id="page-phish" class="wrap hidden">
+  <div class="topbar"><button class="back" data-back aria-label="Kembali"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 18l-6-6 6-6"/></svg></button><div class="page-title">Cek Link Phishing</div></div>
+  <div class="card">
+    <div class="stat"><span>Biaya</span><span id="phBiaya">-</span></div>
+    <div class="stat"><span>Saldo Anda</span><span id="phSaldo">Rp 0</span></div>
+    <label for="phishUrl">Link yang ingin diperiksa</label>
+    <input id="phishUrl" type="url" inputmode="url" placeholder="https://..." autocapitalize="none" spellcheck="false">
+    <button id="phishBtn" class="btn pink" type="button"><span class="spin"></span><span class="label">Periksa (Rp 1.000)</span></button>
+    <div id="phishErr" class="err" role="alert"></div>
+    <div id="phishResult" class="result hidden">
+      <div id="pVerdict" class="verdict"></div>
+      <div class="muted small" id="pHost" style="margin-top:4px"></div>
+      <ul id="pReasons" class="reasons"></ul>
+      <div class="muted small" id="pCharge" style="margin-top:10px"></div>
+    </div>
+  </div>
+  <div class="muted small" style="margin-top:14px;padding:0 4px">Pemeriksaan ini memakai aturan otomatis dan tidak membuka link. Hasilnya perkiraan, bukan jaminan keamanan.</div>
+</div>
+
+<!-- ============ HALAMAN: RIWAYAT ============ -->
+<div id="page-history" class="wrap hidden">
+  <div class="topbar"><button class="back" data-back aria-label="Kembali"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 18l-6-6 6-6"/></svg></button><div class="page-title">Riwayat Unduhan</div></div>
+  <button id="refreshBtn" class="btn ghost sm" type="button" style="margin-top:6px">Muat ulang</button>
+  <div id="histErr" class="err" role="alert"></div>
+  <div id="histList"></div>
+  <div id="histEmpty" class="empty hidden">Belum ada file unduhan.</div>
+</div>
+
+<!-- ============ HALAMAN: PENGATURAN ============ -->
+<div id="page-settings" class="wrap hidden">
+  <div class="topbar"><button class="back" data-back aria-label="Kembali"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 18l-6-6 6-6"/></svg></button><div class="page-title">Pengaturan</div></div>
+  <div class="card">
+    <div class="stat"><span>Username</span><span id="sUser">-</span></div>
+    <div class="stat"><span>Status akun</span><span id="sAcc">-</span></div>
+    <div class="stat"><span>Status lisensi</span><span id="sLic">-</span></div>
+    <div class="stat"><span>Berlaku sampai</span><span id="sExp">-</span></div>
+    <div class="stat"><span>Paket</span><span id="sPkg">-</span></div>
+    <div class="stat"><span>Saldo</span><span id="sBal">-</span></div>
+  </div>
+  <button id="logoutBtn" class="btn ghost" type="button" style="margin-top:18px">Keluar</button>
+  <div class="foot">LEXZAGENT • Versi 3.0<br>Powered by NAJAKHUL ALEX</div>
+</div>
+
+<!-- ============ HALAMAN: PANEL ADMIN ============ -->
+<div id="page-admin" class="wrap hidden">
+  <div class="topbar"><button class="back" data-back aria-label="Kembali"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 18l-6-6 6-6"/></svg></button><div class="page-title">Panel Admin</div></div>
+
+  <div class="card">
+    <div style="font-weight:700;margin-bottom:6px">Buat kunci pembeli</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px">
+      <div><label for="kDays">Berlaku (hari)</label><input id="kDays" type="number" min="1" max="3650" value="30"></div>
+      <div><label for="kDev">Batas perangkat</label><input id="kDev" type="number" min="1" max="20" value="2"></div>
+    </div>
+    <label for="kTier">Paket</label>
+    <select id="kTier"><option value="REGULER">Reguler</option><option value="VIP">VIP</option></select>
+    <button id="makeKeyBtn" class="btn pink" type="button"><span class="spin"></span><span class="label">Buat Kunci</span></button>
+    <div id="keyOut" class="ok" aria-live="polite"></div>
+    <button id="copyKeyBtn" class="btn ghost sm hidden" type="button" style="margin-top:10px">Salin kunci</button>
+  </div>
+
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+      <div style="font-weight:700">Lisensi</div>
+      <button id="admRefresh" class="btn ghost sm" type="button">Muat ulang</button>
+    </div>
+    <input id="admSearch" type="text" placeholder="Cari username atau 4 karakter kunci" style="margin-top:12px">
+    <div id="admErr" class="err" role="alert"></div>
+    <div id="licList"></div>
+  </div>
+
+  <div class="card">
+    <div style="font-weight:700">Akun dan saldo</div>
+    <div id="userList"></div>
+  </div>
+</div>
+
+<nav id="toasts"></nav>
+
+<script>
+(function () {
+  "use strict";
+
+  const $ = id => document.getElementById(id);
+  const KEYS = { token: "lz.token", user: "lz.user", license: "lz.license", device: "lz.device" };
+  const API = "http://127.0.0.1:3000";
+  const ALLOWED_HEIGHTS = ["1080", "720", "480", "360"];
+  const DAY = 86400000;
+  const PHISH_PRICE = 1000;
+
+  const store = { get: k => localStorage.getItem(k), set: (k, v) => localStorage.setItem(k, v), del: k => localStorage.removeItem(k) };
+
+  function deviceId() {
+    let id = store.get(KEYS.device);
+    if (!id) {
+      id = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : "dev-" + Date.now() + "-" + Math.random().toString(36).slice(2);
+      store.set(KEYS.device, id);
+    }
+    return id;
+  }
+  function rupiah(n) { return "Rp " + Number(n || 0).toLocaleString("id-ID"); }
+  function isVip() { const l = myLicense(); return !!(l && l.tier === "VIP"); }
+  function tierName() { return isVip() ? "VIP" : "Reguler"; }
+  function phishPrice() { return isVip() ? 0 : 1000; }
+  function priceLabel() { return isVip() ? "Gratis untuk VIP" : rupiah(1000) + " per link"; }
+  function priceShort() { return isVip() ? "Gratis" : rupiah(1000); }
+  function fmtSize(b) {
+    if (!b) return "0 B";
+    const u = ["B", "KB", "MB", "GB"];
+    let i = 0, n = b;
+    while (n >= 1024 && i < u.length - 1) { n /= 1024; i++; }
+    return n.toFixed(i ? 1 : 0) + " " + u[i];
+  }
+  function fmtDuration(s) {
+    s = Math.round(Number(s) || 0);
+    const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
+    const p = n => String(n).padStart(2, "0");
+    return h ? `${h}:${p(m)}:${p(sec)}` : `${m}:${p(sec)}`;
+  }
+  function fmtDate(ms) { return new Date(ms).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" }); }
+  function daysLeft(ms) { const n = Math.ceil((ms - Date.now()) / DAY); return n <= 0 ? "sudah lewat" : n + " hari lagi"; }
+
+  function showErr(id, msg) { const e = $(id); e.textContent = msg; e.classList.add("show"); }
+  function hideErr(id) { const e = $(id); e.textContent = ""; e.classList.remove("show"); }
+  function setBusy(id, busy, label) {
+    const b = $(id); b.disabled = busy; b.classList.toggle("loading", busy);
+    const s = b.querySelector(".label"); if (s) s.textContent = label;
+  }
+  function toast(msg) {
+    const t = document.createElement("div"); t.className = "toast"; t.textContent = msg;
+    document.body.appendChild(t); setTimeout(() => t.remove(), 2600);
+  }
+
+  async function api(path, opts = {}) {
+    const headers = { "Content-Type": "application/json" };
+    const token = store.get(KEYS.token);
+    if (token && !opts.anon) headers.Authorization = "Bearer " + token;
+    let res;
+    try {
+      res = await fetch(API + path, { method: opts.method || "GET", headers, body: opts.body ? JSON.stringify(opts.body) : undefined });
+    } catch (e) {
+      throw new Error("Tidak bisa terhubung ke server. Pastikan LEXZAGENT sudah berjalan.");
+    }
+    let data = {};
+    try { data = await res.json(); } catch (e) { /* bukan JSON */ }
+    if (res.status === 401 && token && !opts.anon) {
+      const msg = data.error || "Sesi berakhir. Silakan masuk lagi.";
+      clearSession(); showLogin(msg); throw new Error(msg);
+    }
+    if (!res.ok || data.success === false) throw new Error(data.error || ("Permintaan gagal (" + res.status + ")."));
+    return data;
+  }
+
+  function fileUrl(name) { return API + "/api/files/" + encodeURIComponent(name) + "?token=" + encodeURIComponent(store.get(KEYS.token) || ""); }
+  function me() { return JSON.parse(store.get(KEYS.user) || "null") || {}; }
+  function myLicense() { return JSON.parse(store.get(KEYS.license) || "null") || null; }
+  function isAdmin() { return me().role === "admin"; }
+  function clearSession() { store.del(KEYS.token); store.del(KEYS.user); store.del(KEYS.license); }
+
+  // ---------- Jam realtime ----------
+  function tick() {
+    const d = new Date();
+    $("clockTime").textContent = d.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false });
+    $("clockDate").textContent = d.toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "short" });
+  }
+  tick();
+  setInterval(tick, 1000);
+
+  // ---------- Navigasi ----------
+  function hideAll() {
+    ["loginScreen", "nameScreen", "home"].forEach(id => $(id).classList.add("hidden"));
+    document.querySelectorAll("#page-media,#page-short,#page-phish,#page-history,#page-settings,#page-admin").forEach(p => p.classList.add("hidden"));
+  }
+  function showLogin(msg) {
+    hideAll(); $("loginScreen").classList.remove("hidden"); $("loginScreen").classList.add("fade");
+    if (msg) showErr("loginErr", msg);
+  }
+  function showName() {
+    hideAll(); $("nameScreen").classList.remove("hidden"); $("nameScreen").classList.add("fade");
+  }
+  function home() {
+    hideAll(); $("home").classList.remove("hidden"); $("home").classList.add("fade"); renderHome();
+  }
+  function go(name) {
+    hideAll();
+    const el = $("page-" + name);
+    el.classList.remove("hidden", "fade"); void el.offsetWidth; el.classList.add("fade");
+    if (name === "history") loadHistory();
+    if (name === "settings") renderSettings();
+    if (name === "admin") loadAdmin();
+    if (name === "phish") renderPhishPage();
+  }
+  document.querySelectorAll("[data-go]").forEach(b => b.addEventListener("click", () => go(b.dataset.go)));
+  document.querySelectorAll("[data-back]").forEach(b => b.addEventListener("click", home));
+
+  function renderHome() {
+    const u = me(), lic = myLicense();
+    $("hello").textContent = u.username ? "Halo, " + u.username : "Halo";
+    $("balanceVal").textContent = rupiah(u.balance);
+    const chips = $("chips"); chips.innerHTML = "";
+    if (isAdmin()) addChip(chips, "Administrator");
+    else if (lic) { addChip(chips, lic.status); addChip(chips, tierName()); addChip(chips, "Sisa " + daysLeft(lic.expiresAt)); }
+    $("adminTile").classList.toggle("hidden", !isAdmin());
+    $("balanceBox").classList.toggle("hidden", isAdmin());
+    $("balPrice").innerHTML = "Cek phishing<br>" + priceLabel();
+    $("tilePrice").textContent = priceLabel();
+  }
+  function addChip(parent, text) {
+    const b = document.createElement("span"); b.className = "badge"; b.textContent = text;
+    if (["AKTIF", "DITANGGUHKAN", "KEDALUWARSA", "DICABUT"].includes(text)) b.dataset.s = text;
+    parent.appendChild(b);
+  }
+
+  // ---------- Splash ----------
+  let splashDone = false;
+  function endSplash() {
+    if (splashDone) return;
+    splashDone = true;
+    $("splash").classList.add("out");
+    setTimeout(() => { $("splash").style.display = "none"; }, 500);
+    start();
+  }
+  window.skipSplash = endSplash;
+  setTimeout(endSplash, 3000);
+
+  // ---------- Login ----------
+  let adminMode = false;
+  $("adminToggle").addEventListener("click", () => {
+    adminMode = !adminMode;
+    $("keyFields").classList.toggle("hidden", adminMode);
+    $("adminFields").classList.toggle("hidden", !adminMode);
+    $("adminToggle").textContent = adminMode ? "Kembali ke login pembeli" : "Masuk sebagai admin";
+    $("loginBtn").querySelector(".label").textContent = adminMode ? "MASUK ADMIN" : "MASUK";
+    hideErr("loginErr");
+  });
+  $("licenseKey").addEventListener("input", e => { e.target.value = e.target.value.toUpperCase(); });
+
+  $("loginForm").addEventListener("submit", async e => {
+    e.preventDefault();
+    hideErr("loginErr");
+    setBusy("loginBtn", true, "Memverifikasi...");
+    try {
+      if (adminMode) {
+        const username = $("aUser").value.trim(), password = $("aPass").value;
+        if (!username || !password) throw new Error("Isi username dan password admin.");
+        const d = await api("/api/admin/login", { method: "POST", anon: true, body: { username, password } });
+        store.set(KEYS.token, d.token); store.set(KEYS.user, JSON.stringify(d.user)); store.del(KEYS.license);
+        $("aPass").value = "";
+      } else {
+        const licenseKey = $("licenseKey").value.trim();
+        if (!licenseKey) throw new Error("Masukkan license key Anda.");
+        const d = await api("/api/auth/key-login", { method: "POST", anon: true, body: { licenseKey, deviceId: deviceId() } });
+        store.set(KEYS.token, d.token); store.set(KEYS.user, JSON.stringify(d.user)); store.set(KEYS.license, JSON.stringify(d.license));
+        $("licenseKey").value = "";
+      }
+      afterLogin();
+    } catch (err) {
+      showErr("loginErr", err.message);
+    } finally {
+      setBusy("loginBtn", false, adminMode ? "MASUK ADMIN" : "MASUK");
+    }
+  });
+
+  function afterLogin() {
+    if (!isAdmin() && !me().nameSet) return showName();
+    home();
+    refreshAccount();
+  }
+
+  // ---------- Username pertama kali ----------
+  $("nameForm").addEventListener("submit", async e => {
+    e.preventDefault();
+    hideErr("nameErr");
+    const username = $("newName").value.trim();
+    if (!/^[a-zA-Z0-9_.-]{3,32}$/.test(username)) return showErr("nameErr", "Username 3-32 karakter: huruf, angka, _ . -");
+    setBusy("nameBtn", true, "Menyimpan...");
+    try {
+      const d = await api("/api/auth/set-username", { method: "POST", body: { username } });
+      store.set(KEYS.user, JSON.stringify(d.user));
+      home();
+      refreshAccount();
+    } catch (err) {
+      showErr("nameErr", err.message);
+    } finally {
+      setBusy("nameBtn", false, "SIMPAN");
+    }
+  });
+
+  async function refreshAccount() {
+    if (isAdmin()) return;
+    try {
+      const d = await api("/api/auth/me");
+      store.set(KEYS.user, JSON.stringify(d.user));
+      store.set(KEYS.license, JSON.stringify(d.license));
+      renderHome();
+    } catch (e) { /* sudah ditangani di api() */ }
+  }
+
+  // ---------- Pengaturan ----------
+  function renderSettings() {
+    const u = me(), lic = myLicense();
+    $("sUser").textContent = u.username || "-";
+    $("sAcc").textContent = u.state || "-";
+    $("sLic").textContent = isAdmin() ? "Administrator" : (lic ? lic.status : "-");
+    $("sExp").textContent = lic && lic.expiresAt ? fmtDate(lic.expiresAt) : "-";
+    $("sBal").textContent = isAdmin() ? "-" : rupiah(u.balance);
+    $("sPkg").textContent = isAdmin() ? "-" : tierName();
+  }
+  $("logoutBtn").addEventListener("click", async () => {
+    try { await api("/api/auth/logout", { method: "POST" }); } catch (e) { /* abaikan */ }
+    clearSession(); showLogin(); toast("Anda sudah keluar.");
+  });
+
+  // ---------- Media ----------
+  let currentUrl = "";
+  $("infoBtn").addEventListener("click", async () => {
+    hideErr("mediaErr"); $("mediaResult").classList.add("hidden");
+    const url = $("mediaUrl").value.trim();
+    if (!url) return showErr("mediaErr", "Masukkan link video terlebih dahulu.");
+    setBusy("infoBtn", true, "Memeriksa...");
+    try {
+      const { media } = await api("/api/info", { method: "POST", body: { url } });
+      currentUrl = url;
+      $("mTitle").textContent = media.title || "Untitled";
+      $("mMeta").textContent = [media.uploader, media.duration ? fmtDuration(media.duration) : null].filter(Boolean).join(" • ");
+      const t = $("mThumb");
+      if (media.thumbnail) { t.src = media.thumbnail; t.classList.remove("hidden"); } else t.classList.add("hidden");
+      const sel = $("quality"); sel.innerHTML = "";
+      addOpt(sel, "best", "Terbaik (otomatis)", false);
+      addOpt(sel, "1080", "1080p", false);
+      addOpt(sel, "720", "720p", false);
+      addOpt(sel, "480", "480p", false);
+      addOpt(sel, "360", "360p", false);
+      addOpt(sel, "audio", "Audio MP3", false);
+      sel.value = "720";
+      $("dlResult").classList.add("hidden");
+      $("mediaResult").classList.remove("hidden"); $("mediaResult").classList.add("fade");
+    } catch (err) { showErr("mediaErr", err.message); }
+    finally { setBusy("infoBtn", false, "Cek Info"); }
+  });
+  function addOpt(sel, value, label, locked) {
+    const o = document.createElement("option");
+    o.value = value; o.textContent = label; if (locked) o.disabled = true;
+    sel.appendChild(o);
+  }
+
+  $("dlBtn").addEventListener("click", async () => {
+    hideErr("mediaErr"); $("dlResult").classList.add("hidden");
+    if (!currentUrl) return;
+    setBusy("dlBtn", true, "Mengunduh..."); $("dlStatus").classList.remove("hidden");
+    try {
+      const d = await api("/api/download", { method: "POST", body: { url: currentUrl, quality: $("quality").value } });
+      $("dlFile").textContent = d.file; $("dlSize").textContent = fmtSize(d.size);
+      $("dlSave").href = fileUrl(d.file); $("dlSave").setAttribute("download", d.file);
+      $("dlResult").classList.remove("hidden"); $("dlResult").classList.add("fade");
+      toast("Unduhan selesai.");
+    } catch (err) { showErr("mediaErr", err.message); }
+    finally { setBusy("dlBtn", false, "Download"); $("dlStatus").classList.add("hidden"); }
+  });
+
+  // ---------- Shortlink ----------
+  $("resolveBtn").addEventListener("click", async () => {
+    hideErr("shortErr"); $("resolveResult").classList.add("hidden");
+    const url = $("shortUrl").value.trim();
+    if (!url) return showErr("shortErr", "Masukkan shortlink terlebih dahulu.");
+    setBusy("resolveBtn", true, "Menelusuri...");
+    try {
+      const d = await api("/api/resolve", { method: "POST", body: { url } });
+      $("resolvedUrl").textContent = d.finalUrl;
+      $("resolveMeta").textContent = d.redirected ? "Dialihkan ke tujuan akhir." : "Tidak ada pengalihan.";
+      $("resolveResult").classList.remove("hidden"); $("resolveResult").classList.add("fade");
+    } catch (err) { showErr("shortErr", err.message); }
+    finally { setBusy("resolveBtn", false, "Resolve"); }
+  });
+  async function copyText(text) {
+    try { await navigator.clipboard.writeText(text); return true; }
+    catch (e) {
+      const ta = document.createElement("textarea"); ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta); ta.select();
+      let ok = false; try { ok = document.execCommand("copy"); } catch (err) { ok = false; }
+      ta.remove(); return ok;
+    }
+  }
+  $("copyBtn").addEventListener("click", async () => { toast((await copyText($("resolvedUrl").textContent)) ? "URL berhasil disalin." : "Gagal menyalin URL."); });
+
+  // ---------- Cek phishing ----------
+  function renderPhishPage() {
+    $("phSaldo").textContent = rupiah(me().balance);
+    $("phBiaya").textContent = priceLabel();
+    $("phishBtn").querySelector(".label").textContent = "Periksa (" + priceShort() + ")";
+    $("phishResult").classList.add("hidden");
+    hideErr("phishErr");
+  }
+  $("phishBtn").addEventListener("click", async () => {
+    hideErr("phishErr"); $("phishResult").classList.add("hidden");
+    const url = $("phishUrl").value.trim();
+    if (!url) return showErr("phishErr", "Masukkan link yang ingin diperiksa.");
+    setBusy("phishBtn", true, "Memeriksa...");
+    try {
+      const d = await api("/api/phish/check", { method: "POST", body: { url } });
+      const v = $("pVerdict");
+      v.textContent = d.verdict;
+      v.className = "verdict " + (d.verdict === "BERBAHAYA" ? "bad-v" : d.verdict === "MENCURIGAKAN" ? "warn-v" : "ok-v");
+      $("pHost").textContent = "Domain: " + d.host;
+      const ul = $("pReasons"); ul.innerHTML = "";
+      d.reasons.forEach(r => { const li = document.createElement("li"); li.textContent = r; ul.appendChild(li); });
+      $("pCharge").textContent = d.charged > 0 ? "Dipotong " + rupiah(d.charged) + ". Sisa saldo " + rupiah(d.balance) + "." : "Gratis untuk paket VIP.";
+      const u = me(); u.balance = d.balance; store.set(KEYS.user, JSON.stringify(u));
+      $("phSaldo").textContent = rupiah(d.balance);
+      $("phishResult").classList.remove("hidden"); $("phishResult").classList.add("fade");
+    } catch (err) { showErr("phishErr", err.message); }
+    finally { setBusy("phishBtn", false, "Periksa (" + priceShort() + ")"); }
+  });
+
+  // ---------- Riwayat ----------
+  async function loadHistory() {
+    hideErr("histErr");
+    const list = $("histList"); list.innerHTML = "";
+    $("histEmpty").classList.add("hidden");
+    try {
+      const { files } = await api("/api/downloads");
+      files.sort((a, b) => new Date(b.modified) - new Date(a.modified));
+      if (!files.length) return $("histEmpty").classList.remove("hidden");
+      files.forEach(f => list.appendChild(historyRow(f)));
+    } catch (err) { showErr("histErr", err.message); }
+  }
+  function historyRow(f) {
+    const row = document.createElement("div"); row.className = "row fade";
+    const info = document.createElement("div"); info.className = "rowinfo";
+    const name = document.createElement("div"); name.className = "rowname"; name.textContent = f.name;
+    const meta = document.createElement("div"); meta.className = "muted small";
+    meta.textContent = fmtSize(f.size) + " • " + fmtDate(new Date(f.modified).getTime());
+    info.append(name, meta);
+    const a = document.createElement("a"); a.className = "btn sm"; a.textContent = "Simpan";
+    a.href = fileUrl(f.name); a.setAttribute("download", f.name);
+    row.append(info, a); return row;
+  }
+  $("refreshBtn").addEventListener("click", loadHistory);
+
+  // ---------- Panel admin ----------
+  let allLicenses = [], allUsers = [];
+
+  $("makeKeyBtn").addEventListener("click", async () => {
+    hideErr("admErr"); $("keyOut").classList.remove("show"); $("copyKeyBtn").classList.add("hidden");
+    setBusy("makeKeyBtn", true, "Membuat...");
+    try {
+      const d = await api("/api/admin/keys", { method: "POST", body: { days: Number($("kDays").value), maxDevices: Number($("kDev").value), tier: $("kTier").value } });
+      $("keyOut").textContent = "Kunci baru: " + d.key + " (salin sekarang, tidak bisa dilihat lagi)";
+      $("keyOut").classList.add("show");
+      $("copyKeyBtn").dataset.key = d.key; $("copyKeyBtn").classList.remove("hidden");
+      loadAdmin();
+    } catch (err) { showErr("admErr", err.message); }
+    finally { setBusy("makeKeyBtn", false, "Buat Kunci"); }
+  });
+  $("copyKeyBtn").addEventListener("click", async () => { toast((await copyText($("copyKeyBtn").dataset.key)) ? "Kunci disalin." : "Gagal menyalin."); });
+  $("admRefresh").addEventListener("click", loadAdmin);
+  $("admSearch").addEventListener("input", renderLicenses);
+
+  async function loadAdmin() {
+    hideErr("admErr");
+    try {
+      const [l, u] = await Promise.all([api("/api/admin/licenses"), api("/api/admin/users")]);
+      allLicenses = l.licenses || []; allUsers = u.users || [];
+      renderLicenses(); renderUsers();
+    } catch (err) { showErr("admErr", err.message); }
+  }
+
+  function renderLicenses() {
+    const q = $("admSearch").value.trim().toLowerCase();
+    const list = $("licList"); list.innerHTML = "";
+    const items = allLicenses.filter(l => !q || (l.username || "").toLowerCase().includes(q) || (l.keyHint || "").toLowerCase().includes(q));
+    if (!items.length) { list.innerHTML = '<div class="empty">Tidak ada lisensi.</div>'; return; }
+    items.forEach(l => {
+      const row = document.createElement("div"); row.className = "row"; row.style.display = "block";
+      const top = document.createElement("div"); top.style.display = "flex"; top.style.justifyContent = "space-between"; top.style.gap = "8px";
+      const info = document.createElement("div");
+      const t = document.createElement("div"); t.style.fontWeight = "700"; t.style.wordBreak = "break-all";
+      t.textContent = l.username + "  •  ****" + l.keyHint;
+      const sub = document.createElement("div"); sub.className = "muted small";
+      sub.textContent = "Paket " + (l.tier === "VIP" ? "VIP" : "Reguler") + " • berlaku " + fmtDate(l.expiresAt) + " • perangkat " + l.devicesUsed + "/" + l.maxDevices;
+      info.append(t, sub);
+      const b = document.createElement("span"); b.className = "badge"; b.dataset.s = l.status; b.textContent = l.status;
+      top.append(info, b);
+      const acts = document.createElement("div"); acts.className = "acts";
+      acts.append(
+        actBtn("Aktifkan", () => adminAction("/api/admin/licenses/" + l.id + "/state", { state: "AKTIF" }, "Lisensi diaktifkan.")),
+        actBtn("Tangguhkan", () => adminAction("/api/admin/licenses/" + l.id + "/state", { state: "DITANGGUHKAN" }, "Lisensi ditangguhkan.")),
+        actBtn("Cabut", () => adminAction("/api/admin/licenses/" + l.id + "/state", { state: "DICABUT" }, "Lisensi dicabut.")),
+        actBtn("+30 hari", () => adminAction("/api/admin/licenses/" + l.id + "/extend", { days: 30 }, "Diperpanjang 30 hari.")),
+        actBtn(l.tier === "VIP" ? "Jadikan Reguler" : "Jadikan VIP", () => adminAction("/api/admin/licenses/" + l.id + "/tier", { tier: l.tier === "VIP" ? "REGULER" : "VIP" }, "Paket diubah.")),
+        actBtn("Reset perangkat", () => adminAction("/api/admin/licenses/" + l.id + "/reset-devices", {}, "Perangkat direset."))
+      );
+      row.append(top, acts); list.appendChild(row);
+    });
+  }
+
+  function renderUsers() {
+    const list = $("userList"); list.innerHTML = "";
+    allUsers.forEach(u => {
+      const row = document.createElement("div"); row.className = "row"; row.style.display = "block";
+      const t = document.createElement("div"); t.style.fontWeight = "700";
+      t.textContent = u.username + (u.role === "admin" ? "  (admin)" : "");
+      const sub = document.createElement("div"); sub.className = "muted small";
+      sub.textContent = "Akun " + u.state + (u.role === "admin" ? "" : " • saldo " + rupiah(u.balance));
+      const acts = document.createElement("div"); acts.className = "acts";
+      const amt = document.createElement("input"); amt.type = "number"; amt.min = "1000"; amt.step = "1000";
+      amt.placeholder = "Jumlah"; amt.className = "numin";
+      acts.append(
+        actBtn("Aktifkan", () => adminAction("/api/admin/users/" + encodeURIComponent(u.username) + "/state", { state: "AKTIF" }, "Akun diaktifkan.")),
+        actBtn("Tangguhkan", () => adminAction("/api/admin/users/" + encodeURIComponent(u.username) + "/state", { state: "DITANGGUHKAN" }, "Akun ditangguhkan."))
+      );
+      if (u.role !== "admin") {
+        acts.append(amt, actBtn("Isi saldo", () => adminAction("/api/admin/users/" + encodeURIComponent(u.username) + "/balance", { amount: Number(amt.value) }, "Saldo ditambahkan.")));
+      }
+      row.append(t, sub, acts); list.appendChild(row);
+    });
+  }
+
+  function actBtn(label, fn) {
+    const b = document.createElement("button"); b.className = "btn ghost sm"; b.type = "button"; b.textContent = label;
+    b.addEventListener("click", fn); return b;
+  }
+  async function adminAction(path, body, okMsg) {
+    hideErr("admErr");
+    try { await api(path, { method: "POST", body }); toast(okMsg); loadAdmin(); }
+    catch (err) { showErr("admErr", err.message); }
+  }
+
+  // ---------- Mulai ----------
+  function start() {
+    if (store.get(KEYS.token)) {
+      if (!isAdmin() && !me().nameSet) return showName();
+      home(); refreshAccount();
+    } else showLogin();
+  }
+})();
+</script>
+</body>
+</html>
